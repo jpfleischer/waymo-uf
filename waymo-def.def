@@ -1,0 +1,65 @@
+#=====================================================================
+#  waymo-def.def
+#=====================================================================
+Bootstrap: docker
+From: ubuntu:22.04
+
+#--------------------------------------------------------------------
+#  Install dependencies
+#--------------------------------------------------------------------
+%post
+    set -eux
+
+    apt-get update
+
+    # Core build tools + protoc
+    apt-get install -y --no-install-recommends \
+        protobuf-compiler \
+        git \
+        python3-dev \
+        python3-pip
+
+    # Install the protobuf python runtime
+    pip3 install --no-cache-dir protobuf==6.33.0
+
+    # Tidying up
+    apt-get clean \
+        && rm -rf /var/lib/apt/lists/*
+
+#--------------------------------------------------------------------
+#  Environment variables that the container will expose
+#--------------------------------------------------------------------
+%environment
+    export LC_ALL=C.UTF-8
+    export LANG=C.UTF-8
+    export PYTHONUNBUFFERED=1
+
+#--------------------------------------------------------------------
+#  Default container behaviour (opens a shell)
+#--------------------------------------------------------------------
+%runscript
+    echo "Apptainer instance of the Waymo Protoc container"
+    echo "  ↳ run:  ./waymo-protoc.sif <command>"
+    echo
+    exec /bin/bash
+
+#--------------------------------------------------------------------
+#  Help description (shown when using `apptainer help`)
+#--------------------------------------------------------------------
+%help
+    This container contains:
+        • Ubuntu 22.04
+        • protobuf‑compiler  (protoc)
+        • Python 3 & protobuf‑python 6.33.0
+    It is geared toward compiling the .proto files that live in
+    the Waymo Open‑Dataset repository.
+
+#--------------------------------------------------------------------
+#  Optional build‑time tests (you can delete this section if you like)
+#--------------------------------------------------------------------
+%test
+    protoc --version | grep -E '^libprotoc'
+    python3 - <<'PY'
+import google.protobuf as pb
+print("protobuf", getattr(pb, "__version__", "unknown"))
+PY
